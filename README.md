@@ -66,3 +66,12 @@ Tissue sensitivity, curve steepness, and solution strengths are invented for tea
 Progress is stored only in your browser on the device you use, and only examination scores are saved.
 
 The trainer supports practice and does not replace your department's protocol.
+
+## Credits and acknowledgments
+
+This trainer was designed, directed, and reviewed by [Your Name].
+
+- **Claude (Anthropic):** Initial build of the single-file trainer, simulation model, marking scheme, and handover notes.
+- **Gemini (Google):** Redesign into the virtual organ bath and digital physiograph setup, interactive parts diagram, chicken ileum preparation, quantal bioassay mode, and guided beginner demonstration.
+
+All pharmacological formulas, dose orders, and teaching text should be verified against standard textbooks and departmental protocols before use in formal assessment.
