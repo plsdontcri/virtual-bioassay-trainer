@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Virtual bioassay trainer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1d1f22);
+  --card:light-dark(#f6f6f3,#25282e);
+  --ink:light-dark(#17181a,#f1f1ee);
+  --soft:light-dark(#efefe9,#2b2f36);
+  --line:light-dark(#c9c9c3,#484c53);
+  --dim:light-dark(#55585c,#b5b8bc);
+  --std:light-dark(#1857c9,#86b0ff);
+  --tst:light-dark(#c23a10,#ff9367);
+  --ok:light-dark(#11693f,#74d3a0);
+  --soot:#121314;
+  --phosphor:#4ef0a1;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:16.5px/1.52 Barlow,"Segoe UI",sans-serif;
+  overflow-x:clip;
+}
+.in{max-width:1180px;margin:auto;padding:0 max(16px,4vw)}
+h1{font-size:clamp(28px,4.8vw,44px);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:26px;line-height:1.15;margin:0 0 8px}
+h3{font-size:19px;margin:18px 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+button,select,input{
+  font:inherit;
+  font-size:15.5px;
+  min-height:42px;
+  border-radius:7px;
+  border:1px solid var(--line);
+  background:var(--bg);
+  color:var(--ink);
+  padding:6px 12px;
+}
+button{cursor:pointer;font-weight:600;transition:opacity .15s ease,transform .12s ease}
+button:hover:not(:disabled){opacity:.92}
+button:active:not(:disabled){transform:translateY(1px)}
+:focus-visible{outline:3px solid #6ea0ff;outline-offset:2px}
+.go{background:var(--std);color:light-dark(#fff,#10131a);border-color:transparent}
+.accent-btn{background:#4ef0a1!important;color:#0b1912!important;border-color:transparent!important;font-weight:700}
+button:disabled{opacity:.48;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:grid;gap:3px;font-size:14.5px;font-weight:500}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+section{padding:32px 0;border-top:1px solid var(--line)}
+a{color:var(--std)}
+[hidden]{display:none!important}
+.s{color:var(--std)}.t{color:var(--tst)}.ok{color:var(--ok)}.dim{color:var(--dim)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px}
+@media(max-width:820px){
+  .two{grid-template-columns:minmax(0,1fr)}
+  td,th{padding:6px 5px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+/* Header & dark soot laboratory bench */
+.top{background:var(--soot);color:#f3f2ee;padding:24px 0 22px;color-scheme:dark}
+.top p{color:#c9c8c3;margin:8px 0 16px}
+.top button,.top select,.top input{background:#24272b;color:#f3f2ee;border-color:#575b61}
+.top button[aria-pressed=true]{background:#f3f2ee;color:#121314}
+.top .go{background:#86b0ff;color:#10131a;border-color:transparent}
+#clock{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:#4ef0a1;padding:6px 10px;border:1px solid #2e5e4d;border-radius:7px;background:#0b1713}
+
+/* Interactive Digital Physiograph & Organ Bath SVG Diagram */
+.setup-card{
+  margin-top:18px;
+  background:#17191d;
+  border:1px solid #3a3e45;
+  border-radius:10px;
+  overflow:hidden;
+}
+.setup-svg-wrap{padding:10px 10px 6px}
+.setup-svg-wrap svg{width:100%;height:auto;display:block}
+.part{cursor:pointer;outline:none;transition:filter .18s ease}
+.part:hover,.part:focus,.part.active{filter:drop-shadow(0 0 7px rgba(78,240,161,.9))}
+.part:hover .hl,.part:focus .hl,.part.active .hl{stroke:#4ef0a1!important;stroke-width:2.8!important}
+.part-strip{
+  background:#101a16;
+  border-top:1px solid #2c4a3e;
+  padding:12px 16px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:8px 16px;
+}
+.part-strip .badge{
+  font-size:12px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  color:#4ef0a1;
+}
+.part-strip strong{color:#ffffff;font-size:16px}
+.part-strip span.desc{color:#d7e8e0;font-size:14.5px;flex:1 1 280px}
+
+/* Digital Physiograph Channel Screen */
+.physio-head{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-top:16px;
+  font-size:13.5px;
+  color:#9ed4ba;
+}
+#screen{
+  margin:8px 0 14px;
+  background:#091411;
+  border-block:1px solid #2c5245;
+  scrollbar-color:#3a7d65 #091411;
+  box-shadow:inset 0 0 28px rgba(0,0,0,.7);
+}
+#screen svg{display:block}
+#screen path.trace{
+  fill:none;
+  stroke:var(--phosphor);
+  stroke-width:2.1;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+  filter:drop-shadow(0 0 2.5px rgba(78,240,161,.55));
+}
+#screen path.trace-unk{
+  stroke:#ff9f78;
+  filter:drop-shadow(0 0 2.5px rgba(255,159,120,.5));
+}
+#screen .new{stroke-dasharray:1;animation:draw .85s linear both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+#screen text{font:500 12px Barlow,sans-serif;text-anchor:middle;fill:#d6f5e6}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+#msg{min-height:24px;margin:10px 0 0!important;font-size:15px}
+
+/* Quantal bioassay cards */
+.q-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-top:14px}
+.q-card{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:12px}
+.q-card h4{margin:0 0 8px;display:flex;justify-content:space-between;font-size:15px}
+.q-dots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 12px;justify-items:center}
+.dot{width:17px;height:17px;border-radius:50%;border:2px solid var(--line);background:transparent}
+.dot.on{background:var(--tst);border-color:var(--tst)}
+.dot.off{border-color:var(--dim)}
+.q-in{width:84px;min-height:36px;padding:4px 8px;text-align:right}
+
+/* Guided Beginner Demo Docked Bar */
+#demoBar{
+  position:fixed;
+  bottom:14px;
+  left:50%;
+  transform:translateX(-50%);
+  width:min(820px,calc(100vw - 24px));
+  background:#111c18;
+  color:#f1f6f3;
+  border:1px solid #3c8c6c;
+  border-radius:12px;
+  box-shadow:0 16px 42px rgba(0,0,0,.55);
+  padding:14px 16px;
+  z-index:1000;
+  color-scheme:dark;
+}
+.demo-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.demo-chapter{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#4ef0a1}
+.demo-step{font-size:13px;color:#b2cec1;font-variant-numeric:tabular-nums}
+.demo-prog{height:5px;background:#1f382f;border-radius:99px;overflow:hidden;margin-bottom:10px}
+.demo-prog > div{height:100%;background:#4ef0a1;transition:width .25s ease}
+#demoTitle{margin:0 0 4px;font-size:18px;color:#ffffff}
+#demoBody{margin:0 0 12px;font-size:14.5px;line-height:1.48;color:#dceae3;max-width:none}
+.demo-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#demoBar button{background:#1f2e28;color:#f1f6f3;border-color:#446e5d;min-height:38px;padding:5px 12px;font-size:14px}
+#demoBar button.accent-btn{background:#4ef0a1;color:#0a1812;border-color:transparent}
+.demo-spacer{flex:1}
+body.demo-open{padding-bottom:210px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="in">
+    <h1>Virtual bioassay trainer</h1>
+    <p>Find the strength of an unknown solution on a simulated isolated tissue with a digital physiograph, then have your working marked line by line.</p>
+
+    <div class="row">
+      <label>Assay
+        <select id="kind">
+          <option value="4">Four-point</option>
+          <option value="3">Three-point</option>
+          <option value="q">Quantal (all-or-none)</option>
+        </select>
+      </label>
+      <label id="prepWrap">Preparation
+        <select id="prep">
+          <option value="a">Acetylcholine, frog rectus abdominis</option>
+          <option value="h">Histamine, guinea pig ileum</option>
+          <option value="c">Acetylcholine, chicken ileum</option>
+        </select>
+      </label>
+      <label id="modeWrap">Mode
+        <select id="mode">
+          <option value="p">Practice</option>
+          <option value="e">Examination, 20 minutes</option>
+        </select>
+      </label>
+      <label>Specimen number
+        <input id="code" inputmode="numeric" maxlength="5" style="width:110px">
+      </label>
+      <button id="fresh">New specimen</button>
+      <button id="startDemo" class="accent-btn">Start guided demo</button>
+      <span id="clock" role="timer" hidden></span>
+    </div>
+
+    <!-- Interactive 13-part Digital Physiograph & Organ Bath SVG Diagram -->
+    <div id="setupCard" class="setup-card" aria-label="Interactive isolated organ bath and digital physiograph apparatus">
+      <div class="setup-svg-wrap">
+        <svg viewBox="0 0 780 284" role="img" aria-label="Diagram of an isolated organ bath connected to a force transducer, bridge amplifier, and digital physiograph. Hover, click, or focus any part to inspect its name and purpose.">
+          <!-- Laboratory bench & stands -->
+          <rect x="18" y="262" width="744" height="10" rx="4" fill="#2f3339"/>
+          <rect x="128" y="40" width="7" height="222" rx="2" fill="#6b7078"/>
+          <rect x="334" y="24" width="7" height="72" rx="2" fill="#6b7078"/>
+          <line x1="292" y1="30" x2="340" y2="30" stroke="#6b7078" stroke-width="4" stroke-linecap="round"/>
+
+          <!-- 7. Reservoir bottle -->
+          <g class="part" tabindex="0" data-part="reservoir" aria-label="Reservoir bottle for physiological salt solution">
+            <rect class="hl" x="40" y="18" width="66" height="74" rx="10" fill="#1e3148" stroke="#7fb2ff" stroke-width="1.6"/>
+            <rect x="44" y="44" width="58" height="44" rx="6" fill="#2c609f" opacity="0.55"/>
+            <rect x="63" y="8" width="20" height="12" rx="3" fill="#8b9097"/>
+            <path class="hl" d="M73 92 L73 122 L185 122" fill="none" stroke="#8fb9f5" stroke-width="3"/>
+            <text x="73" y="69" fill="#eaf2ff" font-size="10.5" text-anchor="middle" font-weight="600">Salt</text>
+            <text x="73" y="82" fill="#eaf2ff" font-size="9.5" text-anchor="middle">solution</text>
+          </g>
+
+          <!-- 1. Outer perspex water bath -->
+          <g class="part" tabindex="0" data-part="waterbath" aria-label="Outer perspex water bath">
+            <rect class="hl" x="170" y="96" width="236" height="148" rx="10" fill="#1b2632" stroke="#98a7b8" stroke-width="2"/>
+            <rect x="174" y="118" width="228" height="122" rx="6" fill="#23415c" opacity="0.45"/>
+            <text x="206" y="232" fill="#bdd0e2" font-size="10.5" text-anchor="middle">Outer bath</text>
+          </g>
+
+          <!-- 8. Pre-warming spiral coil -->
+          <g class="part" tabindex="0" data-part="coil" aria-label="Pre-warming spiral glass coil">
+            <path class="hl" d="M185 122 C207 122,207 138,185 138 C207 138,207 154,185 154 C207 154,207 170,185 170 C207 170,207 186,185 186 L246 186 L246 218" fill="none" stroke="#b9d6ff" stroke-width="3.2" stroke-linecap="round"/>
+          </g>
+
+          <!-- 2. Heating coil and thermostat regulator -->
+          <g class="part" tabindex="0" data-part="heater" aria-label="Heating coil and thermostat regulator">
+            <rect class="hl" x="368" y="80" width="24" height="32" rx="4" fill="#3a3d42" stroke="#ff9d78" stroke-width="1.6"/>
+            <circle cx="380" cy="96" r="5" fill="#ff7342"/>
+            <path class="hl" d="M380 112 L380 202 C380 218,358 218,358 202 L358 148 C358 134,372 134,372 148" fill="none" stroke="#ff8f66" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- 3. Inner glass organ bath -->
+          <g class="part" tabindex="0" data-part="organbath" aria-label="Inner glass organ bath">
+            <rect class="hl" x="242" y="110" width="90" height="108" rx="8" fill="#172c40" stroke="#e4eef8" stroke-width="2"/>
+            <rect x="245" y="128" width="84" height="87" rx="5" fill="#316ca8" opacity="0.45"/>
+          </g>
+
+          <!-- 5. Aerator and oxygen tube -->
+          <g class="part" tabindex="0" data-part="aerator" aria-label="Aerator and oxygen delivery tube">
+            <path class="hl" d="M258 76 L258 202 L268 202" fill="none" stroke="#9ef0c8" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="268" cy="190" r="2.2" fill="#c7ffe3"/>
+            <circle cx="264" cy="176" r="2.5" fill="#c7ffe3"/>
+            <circle cx="271" cy="162" r="2.1" fill="#c7ffe3"/>
+            <circle cx="266" cy="148" r="2.4" fill="#c7ffe3"/>
+          </g>
+
+          <!-- 6. Glass tissue holder -->
+          <g class="part" tabindex="0" data-part="holder" aria-label="Glass tissue holder">
+            <path class="hl" d="M287 218 L287 200 C287 195,295 195,295 200" fill="none" stroke="#f3f2ee" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="276" y1="218" x2="298" y2="218" stroke="#f3f2ee" stroke-width="3"/>
+          </g>
+
+          <!-- 4. Isolated tissue preparation -->
+          <g class="part" tabindex="0" data-part="tissue" aria-label="Isolated tissue preparation">
+            <path class="hl" d="M287 198 C280 182,294 170,286 154 C280 142,293 134,287 128" fill="none" stroke="#ff9d78" stroke-width="6.5" stroke-linecap="round"/>
+            <line x1="287" y1="128" x2="287" y2="62" stroke="#e4e3de" stroke-width="1.5" stroke-dasharray="3 2"/>
+          </g>
+
+          <!-- 9. Drain and overflow clip -->
+          <g class="part" tabindex="0" data-part="drain" aria-label="Drain and overflow clip">
+            <path class="hl" d="M287 218 L287 248 L232 248" fill="none" stroke="#c5c9cf" stroke-width="3"/>
+            <rect class="hl" x="249" y="240" width="16" height="16" rx="3" fill="#464b52" stroke="#ffd27d" stroke-width="1.6"/>
+          </g>
+
+          <!-- 10. Force transducer -->
+          <g class="part" tabindex="0" data-part="transducer" aria-label="Force transducer">
+            <rect class="hl" x="262" y="34" width="50" height="28" rx="6" fill="#2a313a" stroke="#4ef0a1" stroke-width="1.8"/>
+            <circle cx="287" cy="48" r="6" fill="#182026" stroke="#9ef0c8" stroke-width="1.5"/>
+            <line x1="287" y1="54" x2="287" y2="64" stroke="#f3f2ee" stroke-width="2"/>
+            <text x="287" y="22" fill="#b8ffd9" font-size="11" text-anchor="middle" font-weight="600">Force transducer</text>
+          </g>
+
+          <!-- 11. Shielded transducer cable -->
+          <g class="part" tabindex="0" data-part="cable" aria-label="Shielded transducer cable">
+            <path class="hl" d="M312 48 C400 48,396 156,442 156" fill="none" stroke="#8fb9f5" stroke-width="3.4" stroke-linecap="round"/>
+            <text x="400" y="136" fill="#b8d2ff" font-size="10.5" text-anchor="middle">Shielded cable</text>
+          </g>
+
+          <!-- 12. Bridge amplifier and signal conditioner -->
+          <g class="part" tabindex="0" data-part="amplifier" aria-label="Bridge amplifier and signal conditioner">
+            <rect class="hl" x="442" y="124" width="88" height="122" rx="8" fill="#24292f" stroke="#a6aab0" stroke-width="1.8"/>
+            <rect x="453" y="136" width="66" height="26" rx="4" fill="#0f1815" stroke="#3c5c50" stroke-width="1.2"/>
+            <text x="486" y="153" fill="#4ef0a1" font-size="10.5" text-anchor="middle" font-weight="700">GAIN 100</text>
+            <circle cx="466" cy="186" r="7" fill="#3a4048" stroke="#c8cdd4" stroke-width="1.2"/>
+            <circle cx="486" cy="186" r="7" fill="#3a4048" stroke="#c8cdd4" stroke-width="1.2"/>
+            <circle cx="506" cy="186" r="7" fill="#3a4048" stroke="#c8cdd4" stroke-width="1.2"/>
+            <circle cx="464" cy="212" r="3.5" fill="#4ef0a1"/>
+            <text x="486" y="233" fill="#d0d4da" font-size="10.5" text-anchor="middle">Amplifier</text>
+          </g>
+
+          <line x1="530" y1="184" x2="554" y2="184" stroke="#4ef0a1" stroke-width="2.6"/>
+
+          <!-- 13. Digital physiograph unit -->
+          <g class="part" tabindex="0" data-part="physiograph" aria-label="Digital physiograph unit">
+            <rect class="hl" x="554" y="76" width="192" height="170" rx="10" fill="#1d2226" stroke="#4ef0a1" stroke-width="2"/>
+            <rect x="568" y="92" width="164" height="108" rx="6" fill="#081612" stroke="#2c5c4b" stroke-width="1.4"/>
+            <path d="M568 119 H732 M568 146 H732 M568 173 H732 M608 92 V200 M648 92 V200 M688 92 V200" stroke="#18382e" stroke-width="1"/>
+            <path d="M574 176 H594 C600 134,606 128,614 128 C619 160,624 176,632 176 H654 C660 120,666 114,674 114 C679 154,684 176,694 176 H724" fill="none" stroke="#4ef0a1" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="580" cy="220" r="4" fill="#4ef0a1"/>
+            <rect x="598" y="215" width="26" height="10" rx="2" fill="#363d45"/>
+            <rect x="632" y="215" width="26" height="10" rx="2" fill="#363d45"/>
+            <text x="650" y="238" fill="#c9f5e0" font-size="10.5" text-anchor="middle" font-weight="600">Digital physiograph</text>
+          </g>
+
+          <text x="287" y="94" fill="#b8bbc2" font-size="10.5" text-anchor="middle">Thread</text>
+          <text x="650" y="64" fill="#b8bbc2" font-size="11" text-anchor="middle">Live waveform recording</text>
+        </svg>
+      </div>
+      <div class="part-strip" id="partStrip" aria-live="polite">
+        <span class="badge" id="piBadge">Interactive setup</span>
+        <strong id="piTitle">Digital physiograph organ bath setup</strong>
+        <span class="desc" id="piDesc">Hover over, click, or focus any part in the diagram to read its name and purpose.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Graded bioassay digital physiograph screen and controls -->
+  <div id="gradedTop">
+    <div class="in">
+      <div class="physio-head">
+        <span><strong>Channel 1:</strong> Contraction height in millimetres</span>
+        <span id="liveReadout">Latest amplitude: none yet</span>
+      </div>
+    </div>
+    <div id="screen" class="scroll" tabindex="0" aria-label="Digital physiograph channel tracing"></div>
+    <div class="in">
+      <div class="row">
+        <div class="seg" id="which" role="group" aria-label="Solution">
+          <button data-d="S">Standard</button>
+          <button data-d="T">Unknown</button>
+        </div>
+        <div class="seg" id="vols" role="group" aria-label="Volume in millilitres"></div>
+        <button class="go" id="give">Give dose</button>
+        <button id="undo">Undo</button>
+      </div>
+      <p id="msg" role="status"></p>
+    </div>
+  </div>
+</header>
+
+<main class="in">
+  <!-- Graded Bioassay Workflow -->
+  <div id="gradedMain">
+    <section style="border:0">
+      <div class="two">
+        <div>
+          <h2>Choose the assay doses</h2>
+          <p id="rule"></p>
+          <div class="row" id="sel"></div>
+          <p id="warn" role="status" style="margin-top:12px"></p>
+          <button class="go" id="run">Record the Latin square</button>
+        </div>
+        <div>
+          <h3 style="margin-top:0">Your dose-response points</h3>
+          <div id="g1"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sheet" hidden>
+      <h2>Work out the strength</h2>
+      <div class="two">
+        <div>
+          <p>Contraction heights in millimetres, in the order recorded. Regroup them by dose before taking means.</p>
+          <div class="scroll" id="sq"></div>
+        </div>
+        <div>
+          <div id="form"></div>
+          <div class="row" style="margin-top:14px">
+            <button class="go" id="check">Check my working</button>
+            <button id="show">Show worked solution</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="res" hidden></section>
+  </div>
+
+  <!-- Quantal Bioassay Workflow -->
+  <div id="quantalMain" hidden>
+    <section style="border:0">
+      <h2>Quantal bioassay (all-or-none response)</h2>
+      <p>Determine the median effective dose across five groups of 10 animals. Each animal either shows the full response (filled orange circle) or does not respond (empty circle). Give the doses, calculate the empirical probits from the percentages, and read the dose at probit 5.0.</p>
+      <div class="row" style="margin:14px 0">
+        <button class="go" id="qRun">Administer all five groups</button>
+        <button id="qReset">Reset animal groups</button>
+      </div>
+      <div class="q-groups" id="qGroups"></div>
+    </section>
+
+    <section id="qDataSec" hidden>
+      <div class="two">
+        <div>
+          <h2>Dose group results</h2>
+          <p>Enter the empirical probit for each responding group between 10% and 90% (probit equals normal quantile plus 5). Groups with 0% or 100% response are excluded from the straight line.</p>
+          <div class="scroll" id="qTable"></div>
+        </div>
+        <div>
+          <h2>Log-dose probit plot</h2>
+          <div id="qPlot"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="qWorkSec" hidden>
+      <h2>Estimate the median effective dose</h2>
+      <p>From the fitted probit line, find the logarithm to base 10 of the dose at probit 5.0 (50% response), then take its antilogarithm to base 10.</p>
+      <div class="row" style="margin:14px 0">
+        <label>Log median effective dose
+          <input id="qLogIn" inputmode="text" autocomplete="off" style="width:190px">
+        </label>
+        <label>Median effective dose (milligrams per kilogram)
+          <input id="qEdIn" inputmode="text" autocomplete="off" style="width:240px">
+        </label>
+        <button class="go" id="qCheck">Check my estimate</button>
+        <button id="qShow">Show worked solution</button>
+      </div>
+      <div id="qResult"></div>
+    </section>
+  </div>
+
+  <!-- Method and sources -->
+  <section>
+    <h2>Method and sources</h2>
+    <div class="two">
+      <div>
+        <p>Responses in the graded assays come from a sigmoid dose-response curve with random variation and a slow fall in tissue sensitivity. Quantal responses come from a cumulative log-normal distribution with random sampling across groups of 10 animals. Tissue sensitivity, curve steepness, and solution strengths are invented for teaching and are not laboratory reference values.</p>
+        <p>Three-point formula: M equals (T minus S1) divided by (S2 minus S1), multiplied by logarithm to base 10 of (s2 divided by s1).<br>
+        Four-point formula: M equals [(T1 minus S1) plus (T2 minus S2)] divided by [(S2 minus S1) plus (T2 minus T1)], multiplied by logarithm to base 10 of (s2 divided by s1).<br>
+        Strength of unknown equals strength of standard multiplied by (s1 divided by t1) multiplied by antilogarithm to base 10 of M.</p>
+        <p>Confidence limits use Fieller's theorem with the residual variance of the Latin square and Student's critical value of 2.447 for 6 degrees of freedom. The trainer supports self-practice and does not replace your department's protocol.</p>
+      </div>
+      <div>
+        <ul style="margin:0;padding-left:20px;line-height:1.65">
+          <li><strong>Essentials of Medical Pharmacology</strong> by K. D. Tripathi: principles of bioassay, graded and quantal dose-response curves, and isolated tissue preparations.</li>
+          <li><strong>Fundamentals of Experimental Pharmacology</strong> by M. N. Ghosh: isolated organ bath apparatus, physiological salt solutions, chicken ileum alternative, and log-dose probit analysis.</li>
+          <li><strong>Principles of Pharmacology</strong> by H. L. Sharma and K. K. Sharma: potency ratio calculations and experimental pharmacology methods.</li>
+          <li><a href="https://kims.kiit.ac.in/pdf2/syllabus/MD-Pharmacology.pdf">National Medical Commission postgraduate pharmacology guidelines</a>: bioassay in the syllabus and practical examination.</li>
+          <li><a href="https://dokumen.pub/in-vitro-experimental-pharmacology-first-edition.html">Laboratory Manual of In Vitro Experimental Pharmacology</a>: potency ratio formula.</li>
+          <li><a href="https://www.edqm.eu/documents/52006/67492/Statistical+analysis+of+results+of+biological+assays+and+tests+-+PA_PH_OMCL+(21)+26.pdf/9281bbf2-f852-d0f5-9342-95ff25397946?t=1649409069892">European Directorate for the Quality of Medicines statistical analysis document</a>: validity tests for parallel-line assays.</li>
+          <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6984024">Indian Journal of Pharmacology, 2019</a>: postgraduate views on simulated bioassay.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Docked Guided Beginner Demo Bar -->
+<div id="demoBar" hidden role="region" aria-label="Guided beginner demonstration">
+  <div class="demo-top">
+    <span class="demo-chapter" id="demoChapter"></span>
+    <span class="demo-step" id="demoStep"></span>
+  </div>
+  <div class="demo-prog"><div id="demoProgFill" style="width:0%"></div></div>
+  <h3 id="demoTitle"></h3>
+  <p id="demoBody"></p>
+  <div class="demo-actions">
+    <button id="demoBack">Back</button>
+    <button id="demoNext" class="accent-btn">Next</button>
+    <button id="demoAuto">Auto-play</button>
+    <span class="demo-spacer"></span>
+    <button id="demoClose">Close</button>
+  </div>
+</div>
+
+<script id="core">
+const L10=Math.log10,CS=10,VOL=[.1,.15,.2,.3,.4,.6,.8,1.2,1.6,3.2];
+const SQ={4:[[0,1,2,3],[1,2,3,0],[2,3,0,1],[3,0,1,2]],3:[[0,1,2],[2,0,1],[1,2,0]]};
+function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){return Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r())}
+function specimen(code,prep){const r=rng(code*7919+(prep=='h'?13:prep=='c'?29:0));for(let i=0;i<4;i++)r();return{max:72+r()*18,n:1.1+r()*.25,ec:.27+r()*.2,ratio:Math.pow(2,r()*2-1)}}
+function truth(p,d,v){const x=Math.pow(v*(d=='T'?p.ratio:1)/p.ec,p.n);return p.max*x/(1+x)}
+const r1=x=>Math.round(x*10)/10;
+function record(p,code,k,sel){const r=rng(code*31+sel.reduce((a,v,i)=>a+v*100*(i+3)*17,0)|0);for(let i=0;i<5;i++)r();
+ return SQ[k].map((o,i)=>o.map((j,c)=>r1(Math.max(1,truth(p,j<2?'S':'T',sel[j])*(1-.012*i-.003*c)+1.5*gauss(r)))))}
+function solve(k,sel,h){const m=Array(+k).fill(0);SQ[k].forEach((o,i)=>o.forEach((j,c)=>m[j]+=h[i][c]/k));
+ const d=L10(sel[1]/sel[0]),M=ratioM(k,m)*d;return{m,d,M,conc:CS*sel[0]/sel[2]*10**M}}
+function ratioM(k,m){return k==4?((m[2]-m[0])+(m[3]-m[1]))/((m[1]-m[0])+(m[3]-m[2])):(m[2]-m[0])/(m[1]-m[0])}
+function p6(F){const th=Math.atan(Math.sqrt(F/6)),c=Math.cos(th)**2;return Math.max(0,1-Math.sin(th)*(1+c/2+3*c*c/8))}
+function stats(sel,h){const s=solve(4,sel,h),m=s.m,all=h.flat(),g=all.reduce((a,b)=>a+b)/16,q=a=>a.reduce((x,y)=>x+y)/4,ss=a=>4*a.reduce((x,y)=>x+(y-g)**2,0);
+ const tot=all.reduce((a,b)=>a+(b-g)**2,0),A=m[2]+m[3]-m[0]-m[1],B=m[1]+m[3]-m[0]-m[2],C=m[3]-m[2]-m[1]+m[0];
+ const row=ss(h.map(q)),col=ss([0,1,2,3].map(c=>q(h.map(r=>r[c])))),e=Math.max(1e-9,tot-row-col-A*A-B*B-C*C),v=e/6,b=B/2/s.d,t=2.447;
+ const G=t*t*v/(4*s.d**2*b*b),w=G<1?t*Math.sqrt(v)/b*Math.sqrt((1-G)/4+s.M**2/(4*s.d**2)):NaN,k=CS*sel[0]/sel[2];
+ return{A:A*A,B:B*B,C:C*C,row,col,e,v,pA:p6(A*A/v),pB:p6(B*B/v),pC:p6(C*C/v),lo:k*10**((s.M-w)/(1-G)),hi:k*10**((s.M+w)/(1-G))}}
+function mark(k,sel,h,a,p){const s=solve(k,sel,h),near=(x,y,t)=>Number.isFinite(x)&&Math.abs(x-y)<=t,out=[],K=+k;
+ const nm=['S1','S2',k==4?'T1':'T','T2'];
+ const mid=sel.slice(0,K).filter((v,j)=>{const f=truth(p,j<2?'S':'T',v)/p.max;return f>=.2&&f<=.8}).length;
+ const bet=k==4||(s.m[2]>s.m[0]&&s.m[2]<s.m[1]);
+ out.push({n:'Dose selection',got:r1(4*mid/K*(bet?1:.5)),of:4,note:(mid==K?'All doses lie on the middle part of the curve.':(K-mid)+' of '+K+' doses fall on a flat part of the curve, outside about 20 to 80% of the maximum.')+(bet?'':' The unknown response is not between S1 and S2, so the answer is an extrapolation.')});
+ let good=0,bad=[];for(let j=0;j<K;j++)near(a[j],s.m[j],.15)?good++:bad.push(nm[j]);
+ out.push({n:'Mean responses',got:r1(4*good/K),of:4,note:bad.length?'Recheck '+bad.join(', ')+'. Take only the readings for that dose, not a whole row or column.':'All correct.'});
+ const ln=Math.log(sel[1]/sel[0]);
+ out.push({n:'Log dose ratio',got:near(a[4],s.d,.0055)?2:0,of:2,note:near(a[4],s.d,.0055)?'Correct.':near(a[4],ln,.006)?'You used the natural logarithm. Use logarithm to base 10.':near(a[4],-s.d,.0055)?'The sign is reversed. Divide s2 by s1.':'Expected the logarithm to base 10 of s2 divided by s1.'});
+ const um=[0,1,2,3].slice(0,K).map(j=>Number.isFinite(a[j])?a[j]:s.m[j]),ud=Number.isFinite(a[4])?a[4]:s.d,q=ratioM(k,um),eM=q*ud,tm=.006;
+ const Mt=near(a[5],s.M,tm),Mc=near(a[5],eM,tm);
+ out.push({n:'Log potency ratio, M',got:Mt||Mc?5:0,of:5,note:Mt?'Correct.':Mc?'Correct method. The error is carried forward from an earlier line, so you keep these marks.':near(a[5],-s.M,tm)?'The sign is reversed. Subtract the standard from the unknown.':near(a[5],q,.01)?'You left out the multiplication by log dose ratio.':'Put your lines above back into the formula.'});
+ const uM=Number.isFinite(a[5])?a[5]:s.M,f=CS*sel[0]/sel[2],eC=f*10**uM,c=(x,y)=>near(x,y,Math.abs(y)*.025);
+ const Ct=c(a[6],s.conc),Cc=c(a[6],eC);let no='Multiply the standard strength by s1 divided by t1, then by antilogarithm to base 10 of M.';
+ if(c(a[6],f*uM))no='You multiplied by M itself. Take the antilogarithm first.';else if(c(a[6],eC/CS))no='This is the relative potency. Multiply by the strength of the standard.';else if(c(a[6],CS*sel[2]/sel[0]*10**uM))no='The dose fraction is inverted. It should be s1 divided by t1.';else if(c(a[6],CS*10**uM))no='You left out s1 divided by t1.';else if(c(a[6],f*Math.exp(uM)))no='You used the natural antilogarithm. Use 10 to the power M.';
+ out.push({n:'Strength of unknown',got:Ct||Cc?5:0,of:5,note:Ct?'Correct.':Cc?'Correct method. The error is carried forward from M, so you keep these marks.':no});
+ return out}
+
+function normCdf(z){const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2);
+ let p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+function normInv(p){if(p<=0||p>=1)return NaN;
+ const a=[-39.6968302866538,220.946098424521,-275.928510446969,138.357751867269,-30.6647980661472,2.50662827745924],
+ b=[-54.4760987982241,161.585836858041,-155.698979859887,66.8013118877197,-13.2806815528857],
+ c=[-.00778489400243029,-.322396458041136,-2.40075827716184,-2.54973253934373,4.37466414146497,2.93816398269878],
+ d=[.00778469570904146,.32246712907004,2.445134137143,3.75440866190742],pl=.02425,ph=1-pl;
+ if(p<pl){const q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+ if(p>ph){const q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+ const q=p-.5,r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+</script>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const NM={4:['s1','s2','t1','t2'],3:['s1','s2','t']},UP={4:['S1','S2','T1','T2'],3:['S1','S2','T']};
+let S,P,d='S',v=.2,tick,anim=-1,Q=null,demoIdx=0,demoTimer=null;
+const ax=j=>j<2?'s':'t',fx=(x,n)=>x.toFixed(n).replace('-','−');
+const exam=()=>S.kind!='q'&&S.mode=='e'&&!S.done;
+
+const PARTS={
+  waterbath:['Outer perspex water bath','A clear outer jacket filled with distilled water. It surrounds the inner organ bath to maintain a steady temperature throughout the experiment.'],
+  heater:['Heating coil and thermostat regulator','An electric immersion heating coil with a thermostat dial. It warms the outer water jacket to 37 degrees Celsius for mammalian and chicken tissues, or room temperature for frog rectus abdominis.'],
+  organbath:['Inner glass organ bath','A cylindrical glass vessel holding a fixed volume of physiological salt solution where the isolated tissue is suspended and drugs are added directly.'],
+  tissue:['Isolated tissue preparation','The living muscle strip mounted vertically inside the organ bath. Its contractions serve as the biological indicator of drug strength.'],
+  aerator:['Aerator and oxygen tube','A fine glass tube delivering a steady stream of air or oxygen with 5% carbon dioxide into the organ bath to keep the tissue alive and mix added drugs rapidly.'],
+  holder:['Glass tissue holder','A curved glass rod with a small hook at the bottom of the inner bath that firmly anchors the lower end of the isolated tissue.'],
+  reservoir:['Reservoir bottle','An elevated bottle supplying fresh physiological salt solution by gravity to wash the organ bath back to baseline between doses.'],
+  coil:['Pre-warming spiral coil','A coiled glass tube submerged inside the outer water bath. Fresh salt solution passes through it on the way from the reservoir so the tissue is never shocked by cold fluid.'],
+  drain:['Drain and overflow clip','An outlet tube fitted with a spring clip at the base of the inner organ bath. Opening it drains drug-containing solution so fresh fluid can flush the chamber.'],
+  transducer:['Force transducer','An electromechanical sensor attached above the tissue by a fine thread. It converts mechanical muscle contractions into tiny proportional electrical signals.'],
+  cable:['Shielded transducer cable','A braided, electrically shielded cable that carries the low-voltage signal from the force transducer to the amplifier while blocking mains interference.'],
+  amplifier:['Bridge amplifier and signal conditioner','An electronic unit that powers the transducer, filters electrical noise, and amplifies the raw signal so it can be digitized cleanly.'],
+  physiograph:['Digital physiograph unit','A computerized recording unit that displays the live contraction waveform on a calibrated millimetre grid and logs peak amplitudes.']
+};
+
+function showPart(id,label='Interactive setup'){
+  document.querySelectorAll('.part').forEach(el=>el.classList.toggle('active',el.dataset.part==id));
+  if(!id||!PARTS[id]){
+    $('piBadge').textContent='Interactive setup';
+    $('piTitle').textContent='Digital physiograph organ bath setup';
+    $('piDesc').textContent='Hover over, click, or focus any part in the diagram to read its name and purpose.';
+    return;
+  }
+  $('piBadge').textContent=label;
+  $('piTitle').textContent=PARTS[id][0];
+  $('piDesc').textContent=PARTS[id][1];
+}
+document.querySelectorAll('.part').forEach(el=>{
+  el.addEventListener('mouseenter',()=>showPart(el.dataset.part));
+  el.addEventListener('focus',()=>showPart(el.dataset.part));
+  el.addEventListener('click',()=>showPart(el.dataset.part));
+});
+
+function fresh(o){
+  S={kind:$('kind').value,prep:$('prep').value,mode:$('mode').value,code:1000+Math.floor(Math.random()*89999),ev:[],sel:null,h:null,ans:Array(7).fill(''),done:0,out:null,...o};
+  $('kind').value=S.kind;$('prep').value=S.prep;$('mode').value=S.mode;$('code').value=S.code;
+  if(S.kind=='q'){
+    $('gradedTop').hidden=true;$('gradedMain').hidden=true;$('prepWrap').hidden=true;$('modeWrap').hidden=true;
+    $('quantalMain').hidden=false;$('clock').hidden=true;
+    initQuantal(S.code);return;
+  }
+  $('gradedTop').hidden=false;$('gradedMain').hidden=false;$('prepWrap').hidden=false;$('modeWrap').hidden=false;
+  $('quantalMain').hidden=true;
+  P=specimen(S.code,S.prep);S.sel=S.kind=='4'?[.2,.4,.2,.4]:[.2,.4,.2];
+  if(S.mode=='p'&&!o?.empty)for(const x of[.1,.2,.4,.8,1.6])add('S',x);
+  else if(S.mode=='e')S.ends=Date.now()+12e5;
+  anim=S.ev.length;
+  $('msg').textContent=S.mode=='p'?'Five standard doses are already on the screen. Now try the unknown.':'The screen is clean and the clock is running. Start with the standard.';
+  all();
+}
+
+function add(dr,x){const r=rng(S.code*101+S.ev.length*977);for(let i=0;i<4;i++)r();S.ev.push({d:dr,v:x,h:r1(Math.max(.5,truth(P,dr,x)+1.5*gauss(r)))})}
+function drawScreen(){
+  const sl=S.prep=='a',W=62,H=222,B=174;
+  let list=S.ev.map(e=>({...e,l:e.v+' mL',c:e.d}));
+  if(S.h)SQ[S.kind].forEach((o,i)=>o.forEach((j,c)=>list.push({h:S.h[i][c],l:NM[S.kind][j],c:j<2?'S':'T',set:c==0?i+1:0})));
+  const w=Math.max($('screen').clientWidth,list.length*W+40);let grid='',g='';
+  for(let y=B;y>=18;y-=20)grid+=`<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="${y==B?'#3e7c64':'#143229'}" stroke-width="${y==B?'1.2':'0.7'}"/>`;
+  for(let x=20;x<w;x+=40)grid+=`<line x1="${x}" y1="14" x2="${x}" y2="${B}" stroke="#112921" stroke-width="0.6"/>`;
+  list.forEach((e,i)=>{
+    const x=20+i*W,y=B-e.h*1.55,top=x+(sl?33:20);
+    const pa=sl?`M${x} ${B}h8C${x+14} ${y+20} ${x+20} ${y} ${top} ${y}C${top+4} ${B-18} ${top+9} ${B} ${x+W-8} ${B}h8`:`M${x} ${B}h9C${x+11} ${y+8} ${x+13} ${y} ${x+17} ${y}L${top+5} ${y+3}C${top+8} ${B-12} ${top+13} ${B} ${x+W-12} ${B}h12`;
+    const n=i>=anim;
+    g+=`<path pathLength="1" d="${pa}" class="trace ${e.c=='T'?'trace-unk':''} ${n?'new':''}" ${n?`style="animation-delay:${Math.min(i-anim,16)*.14}s"`:''}/><text x="${top}" y="${y-7}">${e.h.toFixed(1)}</text><text x="${x+28}" y="${B+19}" style="fill:${e.c=='S'?'#74e6b2':'#ff9f78'}">${e.l}</text>`;
+    if(e.set)g+=`<path d="M${x-1} 12V${B+36}" style="stroke:#2e5e4d;stroke-width:1"/><text x="${x+22}" y="${B+37}" style="fill:#9ed4ba">Set ${e.set}</text>`;
+    else if(e.v)g+=`<text x="${x+28}" y="${B+37}" style="fill:#9ed4ba">${e.d=='S'?'Standard':'Unknown'}</text>`;
+  });
+  $('screen').innerHTML=`<svg width="${w}" height="${H}" role="img" aria-label="${list.length} contractions recorded on the digital physiograph">${grid}${g}</svg>`;
+  $('liveReadout').textContent='Latest amplitude: '+(list.length?list[list.length-1].h.toFixed(1)+' millimetres':'none yet');
+  $('screen').scrollLeft=S.h?S.ev.length*W:1e6;anim=list.length;
+}
+function plot(el,pts,lines,ex=''){
+  const w=Math.max(280,el.clientWidth),H=270,l=44,b=226,mx=Math.max(60,...pts.map(p=>p.y))*1.12,lo=L10(.08),hi=L10(4);
+  const X=x=>l+(L10(x)-lo)/(hi-lo)*(w-l-10),Y=y=>b-y/mx*(b-14);let g='';
+  for(let y=0;y<mx;y+=20)g+=`<path d="M${l} ${Y(y)}H${w-10}" stroke="var(--line)" stroke-width=".6"/><text x="${l-7}" y="${Y(y)+4}" text-anchor="end">${y}</text>`;
+  for(const x of[.1,.2,.4,.8,1.6,3.2])g+=`<text x="${X(x)}" y="${b+18}" text-anchor="middle">${x}</text>`;
+  for(const q of lines)g+=`<path d="M${X(q.a)} ${Y(q.p)}L${X(q.b)} ${Y(q.q)}" stroke="var(--${q.c})" stroke-width="2.4"/>`;
+  for(const p of pts)g+=p.d=='S'?`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="var(--std)"/>`:`<path d="M${X(p.x)} ${Y(p.y)-6.5}l6 11h-12z" fill="var(--tst)"/>`;
+  g+=pts.filter(p=>p.n).map(p=>`<text x="${X(p.x)+(p.d=='S'?-9:10)}" y="${Y(p.y)+(p.d=='S'?-7:14)}" text-anchor="${p.d=='S'?'end':'start'}" style="font-weight:700;fill:var(--${p.d=='S'?'std':'tst'})">${p.n}</text>`).join('');
+  el.innerHTML=`<svg width="${w}" height="${H}" role="img" aria-label="Contraction height against dose on a logarithmic scale" style="font:14px Barlow,sans-serif;fill:var(--dim);display:block">${g}<text x="${(w+l)/2}" y="${H-4}" text-anchor="middle">Dose in millilitres, logarithmic scale</text></svg><p class="dim" style="font-size:14.5px;margin:4px 0">Height in millimetres. <span class="s">● Standard</span> <span class="t">▲ Unknown</span>${ex}</p>`;
+}
+function rules(){
+  const k=S.kind,s=S.sel;let hard='',soft='';
+  if(s[1]<=s[0])hard='Choose s2 larger than s1.';
+  else if(k==4&&Math.abs(s[3]/s[2]-s[1]/s[0])>.001)hard='The two dose ratios must match: t2 divided by t1 must equal s2 divided by s1.';
+  if(!hard&&!exam()){
+    const f=s.map((x,j)=>truth(P,j<2?'S':'T',x)/P.max),o=f.map((x,j)=>x<.2||x>.8?NM[k][j]:'').filter(Boolean);
+    if(o.length)soft=o.join(', ')+(o.length>1?' are':' is')+' on a flat part of the curve. Look for doses giving about 25 to 75% of the maximum.';
+    else if(k==3&&(f[2]<=f[0]||f[2]>=f[1]))soft='The response to t should fall between those to s1 and s2. Try another volume.';
+    else soft='These doses are suitable.';
+  }
+  $('warn').textContent=hard||soft||'Suitability is marked at the end.';
+  $('run').disabled=!!hard||!!S.h||!!S.done;
+  $('run').textContent=S.h?'Latin square recorded':'Record the Latin square';
+}
+function all(){
+  if(S.kind=='q')return;
+  const k=S.kind;$('kind').value=k;$('prep').value=S.prep;$('mode').value=S.mode;$('code').value=S.code;
+  $('rule').textContent=(k==4?'Pick two standard and two unknown doses from the steep middle of the curve, with the same dose ratio in each pair.':'Pick two standard doses from the steep middle of the curve and one unknown dose whose response falls between them.')+' The standard is '+CS+' micrograms per millilitre.';
+  $('sel').innerHTML=NM[k].map((n,j)=>`<label class="${ax(j)}">${n}, millilitres<select id="d${j}" ${S.h?'disabled':''}>${VOL.map(x=>`<option ${x==S.sel[j]?'selected':''}>${x}</option>`).join('')}</select></label>`).join('');
+  NM[k].forEach((n,j)=>$('d'+j).onchange=e=>{S.sel[j]=+e.target.value;rules()});
+  const lk=!!S.h||!!S.done;$('give').disabled=lk;$('undo').disabled=(!S.ev.length&&!S.h)||!!S.done||(S.h&&S.mode=='e');
+  rules();drawScreen();plot($('g1'),S.ev.map(e=>({x:e.v,y:e.h,d:e.d})),[]);pick();sheet();result();clock();
+}
+function pick(){
+  document.querySelectorAll('#which button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==d));
+  document.querySelectorAll('#vols button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v==v));
+  $('give').textContent=`Give ${v} millilitres`;
+}
+function sheet(){
+  const k=S.kind;$('sheet').hidden=!S.h;if(!S.h)return;
+  $('sq').innerHTML=`<table><tr><th>Set</th>${SQ[k][0].map((_,i)=>`<th>${['First','Second','Third','Fourth'][i]}</th>`).join('')}</tr>${SQ[k].map((o,i)=>`<tr><td>${i+1}</td>${o.map((j,c)=>`<td><b class="${ax(j)}">${NM[k][j]}</b> ${S.h[i][c].toFixed(1)}</td>`).join('')}</tr>`).join('')}</table>`;
+  const f=[...UP[k].map((n,j)=>[j,'Mean '+n+', millimetres']),[4,'Log dose ratio'],[5,'Log potency ratio, M'],[6,'Strength of unknown, micrograms per millilitre']];
+  $('form').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end">${f.map(([i,n])=>`<label ${i==6?'style="grid-column:1/-1"':''}>${n}<input id="a${i}" inputmode="text" autocomplete="off" ${S.done?'disabled':''} style="width:100%"></label>`).join('')}</div><p class="dim" style="font-size:14.5px;margin:10px 0 0">Keep three decimal places for the logarithms.</p>`;
+  f.forEach(([i])=>{$('a'+i).value=S.ans[i];$('a'+i).oninput=e=>S.ans[i]=e.target.value});
+  $('check').textContent=S.mode=='e'?'Submit for marking':'Check my working';
+  $('check').disabled=!!S.done;
+  $('show').hidden=S.mode=='e'||!!S.done;
+}
+const num=x=>{x=String(x).trim().replace(/[−–]/g,'-').replace(',','.');return x===''?NaN:Number(x)};
+function check(full,noScroll){
+  S.out=S.h?mark(S.kind,S.sel,S.h,S.ans.map(num),P):[];
+  if(S.mode=='e'||full)S.done=1;
+  if(S.mode=='e'&&!S.saved){S.saved=1;try{const q=JSON.parse(localStorage.bioassay||'[]');q.unshift({k:S.kind,c:S.code,m:r1(S.out.reduce((a,x)=>a+x.got,0))});localStorage.bioassay=JSON.stringify(q.slice(0,8))}catch(e){}}
+  S.full=full;all();
+  if(!noScroll)$('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+function result(){
+  const R=$('res');R.hidden=!S.out;if(!S.out)return;const k=S.kind;
+  if(!S.h){R.innerHTML='<h2>Time is up: 0 of 20 marks</h2><p>The Latin square was not recorded, so there is nothing to mark. Aim to have it recorded within the first ten minutes.</p>';return}
+  const tot=r1(S.out.reduce((a,x)=>a+x.got,0)),s=solve(k,S.sel,S.h),act=CS*P.ratio,er=(s.conc-act)/act*100,x=S.sel,m=s.m;
+  let h=(S.full?'<h2>Worked solution</h2>':`<h2>${tot} of 20 marks</h2><div>${S.out.map(o=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${o.n}</b> <b style="float:right;color:var(--${o.got==o.of?'ok':'tst'})">${o.got} / ${o.of}</b><div>${o.note}</div></div>`).join('')}</div>`);
+  if(S.done){
+    const F=n=>fx(n,2);
+    h+=(S.full?'':'<h3>Worked solution</h3>')+`<div class="two" style="margin-top:14px"><div><p>Means: ${UP[k].map((n,j)=>`${n} = ${F(m[j])}`).join(', ')} millimetres.</p><p>Log dose ratio = logarithm to base 10 of (${x[1]} divided by ${x[0]}) = ${fx(s.d,3)}.</p><p>M = ${k==4?`[(${F(m[2])} − ${F(m[0])}) + (${F(m[3])} − ${F(m[1])})] divided by [(${F(m[1])} − ${F(m[0])}) + (${F(m[3])} − ${F(m[2])})]`:`(${F(m[2])} − ${F(m[0])}) divided by (${F(m[1])} − ${F(m[0])})`} multiplied by ${fx(s.d,3)} = <b>${fx(s.M,3)}</b>.</p><p>Strength = ${CS} multiplied by (${x[0]} divided by ${x[2]}) multiplied by antilogarithm ${fx(s.M,3)}.</p><p style="font-size:24px;font-weight:700;line-height:1.25">${F(s.conc)} micrograms per millilitre</p><p>The bottle actually held ${F(act)} micrograms per millilitre, so this assay is ${Math.abs(er).toFixed(1)}% too ${er<0?'low':'high'}. ${Math.abs(er)<10?'That is inside':'That is outside'} the 10% limit often used in teaching laboratories.</p></div><div id="g2"></div></div>`;
+    if(k==4){
+      const t=stats(x,S.h),ok=t.pB<=.05&&t.pC>.05,pv=p=>p<.001?'less than 0.001':p.toFixed(3);
+      h+=`<h3>${ok?'The assay is statistically valid':'The assay fails a validity test'}</h3><p>Analysis of variance checks that regression is significant and deviation from parallelism is not, at the 0.05 level. ${t.pB>.05?'The slope is not significant, so potency cannot be estimated reliably.':t.pC<=.05?'The lines are not parallel, so a single potency ratio is doubtful.':''} ${Number.isFinite(t.lo)?`The 95% confidence limits are <b>${F(t.lo)} to ${F(t.hi)} micrograms per millilitre</b>.`:'The slope is too shallow to give confidence limits.'}</p><div class="scroll"><table><tr><th>Source</th><th>Degrees of freedom</th><th>Mean square</th><th>F ratio</th><th>Probability</th></tr>${[['Preparations',1,t.A,t.pA],['Regression',1,t.B,t.pB],['Parallelism',1,t.C,t.pC],['Sets',3,t.row/3],['Order in set',3,t.col/3],['Error',6,t.v]].map(q=>`<tr><td>${q[0]}</td><td>${q[1]}</td><td>${F(q[2])}</td><td>${q[0]=='Error'?'':F(q[2]/t.v)}</td><td>${q[3]===undefined?'':pv(q[3])}</td></tr>`).join('')}</table></div>`;
+    } else h+='<p>A three-point assay cannot test parallelism, because the unknown is given at one dose only.</p>';
+  } else h+='<p style="margin-top:14px">Correct any line above and check again, or open the worked solution.</p>';
+  let q=[];try{q=JSON.parse(localStorage.bioassay||'[]')}catch(e){}
+  if(S.mode=='e'&&q.length)h+=`<h3>Your recent examinations on this device</h3><p>${q.map(a=>`${a.k==4?'Four':'Three'}-point, specimen ${+a.c}: ${+a.m} of 20`).join('<br>')}</p>`;
+  if(S.done)h+='<div class="row" style="margin-top:14px"><button class="go" id="again">Try a new specimen</button><button id="copy">Copy result</button></div>';
+  R.innerHTML=h;if(!S.done)return;
+  const pts=m.map((y,j)=>({x:x[j],y,d:j<2?'S':'T',n:UP[k][j]})),ln=[{a:x[0],b:x[1],p:m[0],q:m[1],c:'std'}];if(k==4)ln.push({a:x[2],b:x[3],p:m[2],q:m[3],c:'tst'});
+  plot($('g2'),pts,ln,k==4?' The horizontal gap between the lines gives the potency ratio.':' Read across from T to the standard line for the equivalent dose.');
+  $('again').onclick=()=>{fresh();scrollTo(0,0)};
+  $('copy').onclick=e=>{
+    const b=e.target,txt=`Virtual bioassay trainer\n${k==4?'Four':'Three'}-point assay, specimen ${S.code}\nDoses: ${NM[k].map((n,j)=>n+' '+x[j]+' millilitres').join(', ')}\nMeans: ${UP[k].map((n,j)=>n+' '+m[j].toFixed(2)).join(', ')} millimetres\nM = ${s.M.toFixed(3)}\nStrength found = ${s.conc.toFixed(2)} micrograms per millilitre\nActual = ${act.toFixed(2)} micrograms per millilitre\nError = ${er.toFixed(1)}%${S.full?'':'\nMarks = '+tot+' of 20'}`;
+    const fallback=()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');b.textContent='Copied'}catch(_){b.textContent='Copying was blocked'}document.body.removeChild(ta)};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>b.textContent='Copied').catch(fallback);else fallback();
+  };
+}
+function clock(){clearInterval(tick);const c=$('clock');c.hidden=!exam();if(!exam())return;const f=()=>{const l=Math.max(0,Math.ceil((S.ends-Date.now())/1000));c.textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0');if(!l){clearInterval(tick);check()}};tick=setInterval(f,500);if(S.ends>Date.now())f()}
+
+/* Quantal Bioassay (5 groups of 10 animals with editable empirical probit inputs) */
+function initQuantal(code){
+  const r=rng(code*911+17);for(let i=0;i<4;i++)r();
+  const trueLogEd=0.55+r()*0.48,trueSlope=2.6+r()*1.0;
+  const doses=[1,2,4,8,16];
+  Q={code,doses,n:10,trueLogEd,trueSlope,groups:doses.map(dose=>({dose,logd:L10(dose),tested:10,resp:null,dots:[],userProbit:''}))};
+  $('qDataSec').hidden=true;$('qWorkSec').hidden=true;$('qResult').innerHTML='';
+  $('qLogIn').value='';$('qEdIn').value='';
+  renderQGroups();
+}
+function runQGroup(idx){
+  const g=Q.groups[idx],r=rng(Q.code*557+idx*131);for(let i=0;i<3;i++)r();
+  const prob=normCdf((g.logd-Q.trueLogEd)*Q.trueSlope);
+  let k=0,dots=[];
+  for(let i=0;i<Q.n;i++){const hit=r()<prob;if(hit)k++;dots.push(hit)}
+  g.resp=k;g.dots=dots;
+  renderQGroups();
+  if(Q.groups.some(x=>x.resp!==null)){renderQData();$('qDataSec').hidden=false;$('qWorkSec').hidden=false}
+}
+function renderQGroups(){
+  $('qGroups').innerHTML=Q.groups.map((g,i)=>`<div class="q-card"><h4><span>${g.dose} mg/kg</span><span class="dim">${g.resp===null?'Waiting':g.resp+' of '+g.tested}</span></h4><div class="q-dots">${g.resp===null?Array(10).fill('<span class="dot"></span>').join(''):g.dots.map(h=>`<span class="dot ${h?'on':'off'}" title="${h?'Responded':'No response'}"></span>`).join('')}</div><button style="width:100%;min-height:36px;font-size:14px" data-qidx="${i}" ${g.resp!==null?'disabled':''}>${g.resp===null?'Give dose':'Recorded'}</button></div>`).join('');
+  $('qGroups').querySelectorAll('button[data-qidx]').forEach(b=>b.onclick=()=>runQGroup(+b.dataset.qidx));
+}
+$('qRun').onclick=()=>Q.groups.forEach((_,i)=>{if(Q.groups[i].resp===null)runQGroup(i)});
+$('qReset').onclick=()=>initQuantal(S.code);
+
+function qReg(){
+  const pts=Q.groups.filter(g=>g.resp!==null&&g.resp>0&&g.resp<g.tested).map(g=>({x:g.logd,y:normInv(g.resp/g.tested)+5}));
+  if(pts.length<2)return null;
+  const mx=pts.reduce((a,b)=>a+b.x,0)/pts.length,my=pts.reduce((a,b)=>a+b.y,0)/pts.length;
+  let numq=0,denq=0;pts.forEach(p=>{numq+=(p.x-mx)*(p.y-my);denq+=(p.x-mx)**2});
+  if(denq===0)return null;
+  const b=numq/denq,a=my-b*mx,logEd50=(5-a)/b;
+  return{a,b,logEd50,ed50:10**logEd50,pts};
+}
+function renderQData(){
+  $('qTable').innerHTML=`<table><tr><th>Dose</th><th>Log dose</th><th>Tested</th><th>Responding</th><th>Percent</th><th>Your empirical probit</th></tr>${Q.groups.map((g,i)=>{
+    const pct=g.resp===null?'—':((g.resp/g.tested)*100).toFixed(0)+'%';
+    const disabled=g.resp===null||g.resp===0||g.resp===g.tested;
+    return`<tr><td>${g.dose}</td><td>${g.logd.toFixed(3)}</td><td>${g.tested}</td><td>${g.resp===null?'—':g.resp}</td><td>${pct}</td><td>${disabled?'Excluded':`<input class="q-in" data-pi="${i}" value="${g.userProbit}" placeholder="e.g. 5.00" aria-label="Empirical probit for dose ${g.dose}">`}</td></tr>`;
+  }).join('')}</table>`;
+  $('qTable').querySelectorAll('input[data-pi]').forEach(inp=>inp.oninput=e=>{Q.groups[+e.target.dataset.pi].userProbit=e.target.value});
+  drawQPlot();
+}
+function drawQPlot(){
+  const el=$('qPlot'),w=Math.max(280,el.clientWidth),H=280,l=46,b=236,lo=-0.05,hi=1.3;
+  const X=x=>l+(x-lo)/(hi-lo)*(w-l-14),Y=y=>b-(y-2)/6*(b-18);let svg='';
+  for(let y=2;y<=8;y++)svg+=`<path d="M${l} ${Y(y)}H${w-14}" stroke="var(--line)" stroke-width="${y==5?1.5:.6}" ${y==5?'stroke-dasharray="4 3"':''}/><text x="${l-8}" y="${Y(y)+4}" text-anchor="end">${y}</text>`;
+  for(const dval of Q.doses)svg+=`<text x="${X(L10(dval))}" y="${b+18}" text-anchor="middle">${dval}</text>`;
+  const reg=qReg();
+  if(reg){
+    svg+=`<line x1="${X(lo)}" y1="${Y(reg.a+reg.b*lo)}" x2="${X(hi)}" y2="${Y(reg.a+reg.b*hi)}" stroke="var(--std)" stroke-width="2.4"/>`;
+    if(reg.logEd50>=lo&&reg.logEd50<=hi){
+      svg+=`<line x1="${X(reg.logEd50)}" y1="${Y(5)}" x2="${X(reg.logEd50)}" y2="${b}" stroke="var(--ok)" stroke-width="1.6" stroke-dasharray="3 3"/>`;
+      svg+=`<circle cx="${X(reg.logEd50)}" cy="${Y(5)}" r="5" fill="var(--ok)"/>`;
+    }
+    reg.pts.forEach(p=>svg+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="var(--tst)"/>`);
+  }
+  el.innerHTML=`<svg width="${w}" height="${H}" role="img" aria-label="Empirical probit against logarithm of dose" style="font:14px Barlow,sans-serif;fill:var(--dim);display:block">${svg}<text x="${(w+l)/2}" y="${H-4}" text-anchor="middle">Dose in milligrams per kilogram, logarithmic scale</text></svg><p class="dim" style="font-size:14px;margin:4px 0">Probit 5.0 dashed line marks 50% response. <span class="t">● Empirical probit</span> <span class="s">— Fitted line</span></p>`;
+}
+function checkQuantal(show){
+  const reg=qReg();if(!reg){$('qResult').innerHTML='<p class="t">Give more dose groups so at least two lie between 10% and 90% response.</p>';return}
+  let pGood=0,pTot=0;
+  Q.groups.forEach(g=>{if(g.resp!==null&&g.resp>0&&g.resp<g.tested){pTot++;const ex=normInv(g.resp/g.tested)+5,u=num(g.userProbit);if(Math.abs(u-ex)<=0.12)pGood++}});
+  const uLog=num($('qLogIn').value),uEd=num($('qEdIn').value);
+  const okLog=Math.abs(uLog-reg.logEd50)<=0.08,okEd=Math.abs(uEd-reg.ed50)<=reg.ed50*0.18;
+  const probitList=Q.groups.filter(g=>g.resp!==null&&g.resp>0&&g.resp<g.tested).map(g=>`${g.dose}: ${(normInv(g.resp/g.tested)+5).toFixed(2)}`).join(', ');
+  $('qResult').innerHTML=`<div style="margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--card)">
+    ${show?'':`<p><b>Empirical probits:</b> ${pGood} of ${pTot} correct. <b>Log median effective dose:</b> ${okLog?'<span class="ok">Correct</span>':'<span class="t">Recheck at probit 5.0</span>'}. <b>Median effective dose:</b> ${okEd?'<span class="ok">Correct</span>':'<span class="t">Take 10 to the power of the log dose</span>'}.</p>`}
+    <p><b>True empirical probits:</b> ${probitList}.</p>
+    <p><b>Fitted line:</b> Probit = ${reg.a.toFixed(2)} + ${reg.b.toFixed(2)} × log dose. At probit 5.0, log dose = <b>${reg.logEd50.toFixed(3)}</b>, giving median effective dose = <b>${reg.ed50.toFixed(2)} milligrams per kilogram</b> (simulated true value: ${(10**Q.trueLogEd).toFixed(2)} milligrams per kilogram).</p>
+  </div>`;
+}
+$('qCheck').onclick=()=>checkQuantal(false);
+$('qShow').onclick=()=>checkQuantal(true);
+
+/* Guided Beginner Demo (4 Chapters, 14 Steps) */
+const DEMO_STEPS=[
+  {ch:'Chapter 1: Parts of the setup',t:'Outer water bath and heating coil',b:'The outer perspex water bath surrounds the inner glass chamber with warm water regulated by the heating coil and thermostat. This keeps the living tissue at a steady temperature.',run(){showPart('waterbath','Demo highlight');$('setupCard').scrollIntoView({behavior:'smooth',block:'center'})}},
+  {ch:'Chapter 1: Parts of the setup',t:'Inner glass organ bath and isolated tissue',b:'Inside the inner glass organ bath sits the living muscle strip, anchored at the bottom by the glass tissue holder and bathed in physiological salt solution.',run(){showPart('organbath','Demo highlight')}},
+  {ch:'Chapter 1: Parts of the setup',t:'Aerator, reservoir, spiral coil, and drain',b:'The aerator bubbles oxygen through the bath. Fresh salt solution from the reservoir passes through the pre-warming spiral coil so washing the tissue via the drain clip never causes cold shock.',run(){showPart('aerator','Demo highlight')}},
+  {ch:'Chapter 1: Parts of the setup',t:'Force transducer and shielded cable',b:'A fine thread connects the upper end of the tissue to the force transducer, which converts muscle contractions into tiny electrical signals carried through the shielded cable.',run(){showPart('transducer','Demo highlight')}},
+  {ch:'Chapter 1: Parts of the setup',t:'Bridge amplifier and digital physiograph',b:'The bridge amplifier removes electrical noise and boosts the signal. The digital physiograph records the live contraction waveform on a millimetre grid, replacing the old smoked drum.',run(){showPart('physiograph','Demo highlight')}},
+  {ch:'Chapter 2: Types of bioassay',t:'Four-point parallel-line bioassay',b:'Gives two doses of the standard and two doses of the unknown with the same dose ratio. It is the preferred method because it tests parallelism and calculates 95% confidence limits.',run(){showPart(null)}},
+  {ch:'Chapter 2: Types of bioassay',t:'Three-point bioassay',b:'Uses two standard doses and a single unknown dose whose response falls between them. It is quicker when sample volume is small, but it cannot test whether the two curves are parallel.',run(){}},
+  {ch:'Chapter 2: Types of bioassay',t:'Quantal (all-or-none) bioassay',b:'Used when the response either happens completely or not at all across groups of animals. Percentages are converted to empirical probits and plotted against log dose to find the median effective dose.',run(){}},
+  {ch:'Chapter 3: Isolated tissues used',t:'Frog rectus abdominis (acetylcholine)',b:'Contains slow tonic muscle fibres that contract gradually and hold tension. It is kept at room temperature in frog Ringer solution with a 90 second contact time.',run(){}},
+  {ch:'Chapter 3: Isolated tissues used',t:'Guinea pig ileum (histamine)',b:'Fast smooth muscle that responds within 30 seconds in warm Tyrode solution. Atropine is normally added to block acetylcholine so only histamine contractions are recorded.',run(){}},
+  {ch:'Chapter 3: Isolated tissues used',t:'Chicken ileum (acetylcholine)',b:'Fast smooth muscle rich in muscarinic receptors with a 30 second contact time in Tyrode solution. It is a widely available teaching alternative to guinea pig ileum.',run(){}},
+  {ch:'Chapter 4: Live walkthrough simulation',t:'Setting up Specimen 5000 on the physiograph',b:'We now switch to a real four-point practice run on Specimen 5000 using acetylcholine on frog rectus abdominis, and add standard and unknown doses onto the digital physiograph screen.',run(){
+    $('kind').value='4';$('prep').value='a';$('mode').value='p';
+    fresh({kind:'4',prep:'a',mode:'p',code:5000,empty:true});
+    for(const x of[.1,.2,.4,.8])add('S',x);
+    add('T',.2);add('T',.4);
+    anim=0;all();
+    $('screen').scrollIntoView({behavior:'smooth',block:'center'});
+  }},
+  {ch:'Chapter 4: Live walkthrough simulation',t:'Choosing doses and recording the Latin square',b:'We pick s1 = 0.2, s2 = 0.4, t1 = 0.2, and t2 = 0.4 millilitres from the steep middle of the log dose-response curve, then record the 4-by-4 Latin square so sensitivity drift cancels evenly across all doses.',run(){
+    S.sel=[.2,.4,.2,.4];
+    anim=S.ev.length;
+    S.h=record(P,5000,'4',S.sel);
+    all();
+    $('sheet').scrollIntoView({behavior:'smooth',block:'start'});
+  }},
+  {ch:'Chapter 4: Live walkthrough simulation',t:'Auto-filling the working sheet and checking 20/20',b:'The trainer calculates the four means, log dose ratio (0.301), log potency ratio M (0.263), and unknown strength (18.31 micrograms per millilitre). Review the 20/20 marks, analysis of variance table, and 95% confidence limits below.',run(){
+    if(!S.h){S.sel=[.2,.4,.2,.4];S.h=record(P,5000,'4',S.sel)}
+    const s=solve('4',S.sel,S.h);
+    S.ans=[s.m[0].toFixed(2),s.m[1].toFixed(2),s.m[2].toFixed(2),s.m[3].toFixed(2),s.d.toFixed(3),s.M.toFixed(3),s.conc.toFixed(2)];
+    check(false,true);
+    $('res').scrollIntoView({behavior:'smooth',block:'start'});
+  }}
+];
+
+function renderDemoStep(){
+  const st=DEMO_STEPS[demoIdx];
+  $('demoChapter').textContent=st.ch;
+  $('demoStep').textContent=`Step ${demoIdx+1} of ${DEMO_STEPS.length}`;
+  $('demoProgFill').style.width=((demoIdx+1)/DEMO_STEPS.length*100)+'%';
+  $('demoTitle').textContent=st.t;
+  $('demoBody').textContent=st.b;
+  $('demoBack').disabled=demoIdx===0;
+  $('demoNext').disabled=demoIdx===DEMO_STEPS.length-1;
+  st.run();
+}
+function stopAuto(){if(demoTimer){clearInterval(demoTimer);demoTimer=null;$('demoAuto').textContent='Auto-play'}}
+function openDemo(){
+  demoIdx=0;
+  $('demoBar').hidden=false;
+  document.body.classList.add('demo-open');
+  renderDemoStep();
+}
+function closeDemo(){
+  stopAuto();
+  $('demoBar').hidden=true;
+  document.body.classList.remove('demo-open');
+  showPart(null);
+}
+$('startDemo').onclick=openDemo;
+$('demoClose').onclick=closeDemo;
+$('demoBack').onclick=()=>{stopAuto();if(demoIdx>0){demoIdx--;renderDemoStep()}};
+$('demoNext').onclick=()=>{stopAuto();if(demoIdx<DEMO_STEPS.length-1){demoIdx++;renderDemoStep()}};
+$('demoAuto').onclick=()=>{
+  if(demoTimer){stopAuto();return}
+  $('demoAuto').textContent='Pause';
+  demoTimer=setInterval(()=>{
+    if(demoIdx<DEMO_STEPS.length-1){demoIdx++;renderDemoStep()}else stopAuto();
+  },3600);
+};
+
+/* Standard interactive bindings */
+$('vols').innerHTML=VOL.map(x=>`<button data-v="${x}">${x}</button>`).join('');
+$('vols').onclick=e=>{if(e.target.dataset.v){v=+e.target.dataset.v;pick()}};
+$('which').onclick=e=>{if(e.target.dataset.d){d=e.target.dataset.d;pick()}};
+$('give').onclick=()=>{
+  if(S.ev.length>=30){$('msg').textContent='The screen is full. Undo a dose, or choose your assay doses below.';return}
+  anim=S.ev.length;add(d,v);const h=S.ev.at(-1).h;
+  $('msg').textContent=`${d=='S'?'Standard':'Unknown'} ${v} millilitres, ${S.prep=='a'?'90':'30'} seconds in contact: ${h.toFixed(1)} millimetres. Washed, back to baseline.`;
+  all();
+};
+$('undo').onclick=()=>{
+  if(S.h){S.h=null;S.out=null;S.ans.fill('');$('msg').textContent='Latin square removed. Choose doses again.'}
+  else{S.ev.pop();$('msg').textContent='Last dose removed.'}
+  all();
+};
+$('run').onclick=()=>{anim=S.ev.length;S.h=record(P,S.code,S.kind,S.sel);$('msg').textContent='Latin square recorded. The working sheet is below.';all();$('sheet').scrollIntoView({block:'start'})};
+$('check').onclick=()=>check(false,false);
+$('show').onclick=()=>check(true,false);
+$('fresh').onclick=()=>fresh();
+for(const i of['kind','prep','mode'])$(i).onchange=()=>fresh();
+$('code').onchange=e=>{const n=parseInt(e.target.value);if(n>0)fresh({code:n});else e.target.value=S.code};
+
+let lw=innerWidth;
+const ro=new ResizeObserver(()=>{
+  if(S&&innerWidth!=lw){
+    lw=innerWidth;
+    if(S.kind=='q'){if(!$('qDataSec').hidden)drawQPlot()}
+    else{drawScreen();plot($('g1'),S.ev.map(e=>({x:e.v,y:e.h,d:e.d})),[]);if(S.done)result()}
+  }
+});
+ro.observe(document.body);
+fresh();
+}
+</script>
+</body>
+</html>
